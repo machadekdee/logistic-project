@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forklift System by DT25</title>
+    
+    <link rel="icon" href="https://img2.pic.in.th/pic/Tni_logo_2---.png" type="image/png">
+
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.7.1/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Prompt', 'IBM Plex Sans', 'sans-serif'] },
+                    colors: {
+                        dark: { 950: '#050505', 900: '#0f1014', 800: '#18181b', 700: '#27272a' },
+                        accent: { 500: '#f97316', 600: '#ea580c' },
+                        status: { green: '#22c55e', yellow: '#eab308', red: '#ef4444', blue: '#3b82f6' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased font-sans text-gray-100">
+
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-dark-950 login-bg">
+        <div class="w-full max-w-sm p-8 bg-dark-800 rounded-2xl border border-gray-800 shadow-2xl text-center">
+            <div class="inline-flex items-center justify-center w-32 h-32 mb-6 overflow-hidden">
+                <img src="https://img2.pic.in.th/pic/Tni_logo_2---.png" alt="TNI Logo" class="max-w-full max-h-full object-contain mx-auto bg-transparent">
+            </div>
+            <h1 class="text-2xl font-bold text-white mb-6 tracking-tight">DT-Project 25 Forklift</h1>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <input type="text" id="username" class="w-full bg-dark-900 border border-gray-700 rounded-lg p-3 text-white text-center focus:border-accent-500 outline-none" placeholder="Username" required>
+                <input type="password" id="password" class="w-full bg-dark-900 border border-gray-700 rounded-lg p-3 text-white text-center focus:border-accent-500 outline-none" placeholder="Password" required>
+                <button type="submit" class="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-bold py-3 rounded-lg shadow-lg transform transition active:scale-95">เข้าสู่ระบบ</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-container" class="flex h-screen overflow-hidden hidden">
+        <aside class="sidebar w-64 bg-dark-800 flex flex-col border-r border-gray-800 z-20">
+            <div class="p-6 flex items-center gap-3">
+                <div class="flex-shrink-0 w-14 h-14 flex items-center justify-center overflow-hidden">
+                    <img src="https://img2.pic.in.th/pic/Tni_logo_2---.png" alt="TNI" class="max-w-full max-h-full object-contain mx-auto bg-transparent">
+                </div>
+                <div><h1 class="font-bold text-lg text-white">Forklift MM</h1><p class="text-[10px] text-gray-500 font-bold uppercase">On-Cloud System</p></div>
+            </div>
+            <nav class="flex-1 px-4 space-y-2 mt-4">
+                <a href="#" onclick="showPage('dashboard')" id="nav-dashboard" class="sidebar-link active flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-dark-700 transition"><i class="fa-solid fa-chart-line w-5 text-center text-white"></i> <span>แดชบอร์ด</span></a>
+                <a href="#" onclick="showPage('checklist')" id="nav-checklist" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-dark-700 transition"><i class="fa-solid fa-list-check w-5 text-center"></i> <span>เช็คลิสต์งาน</span></a>
+                <a href="#" onclick="showPage('form')" id="nav-form" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-dark-700 transition"><i class="fa-solid fa-file-contract w-5 text-center"></i> <span>ขอใช้รถ</span></a>
+                <a href="#" onclick="showPage('admin')" id="nav-admin" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-dark-700 transition"><i class="fa-solid fa-users-gear w-5 text-center"></i> <span>ผู้ดูแล</span></a>
+                <a href="#" onclick="showPage('teachers')" id="nav-teachers" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-dark-700 transition"><i class="fa-solid fa-chalkboard-user w-5 text-center"></i> <span>อาจารย์ประจำคณะ</span></a>
+            </nav>
+            <div class="p-4 border-t border-gray-800 bg-dark-900/30">
+                <button onclick="location.reload()" class="w-full flex items-center justify-center gap-2 bg-dark-800 hover:text-red-500 text-gray-400 py-2 rounded-lg border border-gray-700 text-xs font-bold uppercase transition"><i class="fa-solid fa-power-off"></i> Logout</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-8 relative bg-dark-900 w-full">
+            <header class="flex justify-between items-center mb-8 animate-fade-in">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="md:hidden text-gray-400 p-2 rounded-lg hover:bg-dark-700" aria-label="เมนู"><i class="fa-solid fa-bars"></i></button>
+                    <div>
+                        <h2 id="page-title" class="text-3xl font-bold text-white mb-1 glow-text">แดชบอร์ด</h2>
+                        <p id="page-desc" class="text-gray-400 text-sm">ภาพรวมระบบปฏิบัติการ</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div id="clock-time" class="text-xl font-bold text-white font-mono leading-none">00:00</div>
+                    <div id="clock-date" class="text-xs text-gray-500">...</div>
+                </div>
+            </header>
+
+            <div id="page-dashboard" class="space-y-8 animate-fade-in">
+                <div class="flex justify-end">
+                    <button type="button" onclick="showExportOptions()" class="bg-dark-800 hover:bg-dark-700 border border-gray-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-lg hover:shadow-accent-500/20 flex items-center gap-2 transition transform hover:-translate-y-0.5">
+                        <i class="fa-solid fa-file-export text-accent-500"></i> Export / Report
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                    <div class="bg-dark-800 p-6 rounded-xl border-l-4 border-l-green-500 border border-gray-800 shadow-lg">
+                        <div class="text-gray-400 text-xs font-bold mb-2 uppercase">รถพร้อมใช้งาน</div>
+                        <div class="text-4xl font-bold text-white" id="dash-ready">0</div>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border-l-4 border-l-status-blue border border-gray-800 shadow-lg">
+                        <div class="text-gray-400 text-xs font-bold mb-2 uppercase">กำลังใช้งาน</div>
+                        <div class="text-4xl font-bold text-white" id="dash-busy">0</div>
+                    </div>
+                    <div class="bg-dark-800 p-6 rounded-xl border-l-4 border-l-status-red border border-gray-800 shadow-lg">
+                        <div class="text-gray-400 text-xs font-bold mb-2 uppercase">แจ้งซ่อม</div>
+                        <div class="text-4xl font-bold text-white" id="dash-maintenance">0</div>
+                    </div>
+                     <div class="bg-dark-800 p-6 rounded-xl border-l-4 border-l-accent-500 border border-gray-800 shadow-lg">
+                        <div class="text-gray-400 text-xs font-bold mb-2 uppercase">ความคืบหน้า</div>
+                        <div class="text-4xl font-bold text-white" id="dash-monthly-score">0%</div>
+                    </div>
+                </div>
+
+                <div class="bg-dark-800 p-8 rounded-xl border border-gray-800 shadow-xl">
+                    <h3 class="font-bold text-white mb-6 flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-accent-500"></i> สถานะงาน</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-gray-400 mb-2"><span>งานรายวัน (เช็คระบบ)</span> <span id="prog-daily-txt" class="text-gray-500">รอตรวจสอบ</span></div>
+                            <div class="w-full bg-dark-900 h-3 rounded-full overflow-hidden"><div id="prog-daily-bar" class="bg-accent-500 h-3 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-gray-400 mb-2"><span>งานรายสัปดาห์ (ทุกจันทร์)</span> <span id="prog-weekly-txt" class="text-gray-500">รอตรวจสอบ</span></div>
+                            <div class="w-full bg-dark-900 h-3 rounded-full overflow-hidden"><div id="prog-weekly-bar" class="bg-status-yellow h-3 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sm font-bold text-gray-400 mb-2"><span>งานรายเดือน (เติมน้ำกลั่น)</span> <span id="prog-monthly-txt" class="text-gray-500">รอตรวจสอบ</span></div>
+                            <div class="w-full bg-dark-900 h-3 rounded-full overflow-hidden"><div id="prog-monthly-bar" class="bg-status-green h-3 rounded-full transition-all duration-1000" style="width: 0%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-white">จัดการรถโฟล์คลิฟต์</h3>
+                        <button onclick="openAddCarModal()" class="bg-accent-500 hover:bg-accent-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg flex items-center gap-2 transition"><i class="fa-solid fa-plus"></i> เพิ่มรถใหม่</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="dashboard-car-grid">
+                        <div class="text-gray-500 text-sm animate-pulse">กำลังโหลดข้อมูล...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-checklist" class="hidden animate-fade-in">
+                <div class="bg-dark-800 p-6 rounded-xl border border-gray-800 shadow-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-white flex items-center gap-2"><i class="fa-regular fa-calendar-alt"></i> <span id="calendar-header">...</span></h3>
+                        <div class="flex gap-2">
+                            <button onclick="changeMonth(-1)" class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-dark-900 text-gray-400 hover:text-white border border-gray-700"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button onclick="changeMonth(1)" class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-dark-900 text-gray-400 hover:text-white border border-gray-700"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 text-center py-3 bg-dark-900 text-gray-500 text-xs font-bold uppercase rounded-t-lg border-b border-gray-800">
+                        <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-px bg-dark-900 border border-dark-900 rounded-b-lg overflow-hidden"></div>
+                </div>
+            </div>
+
+            <div id="page-form" class="hidden animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 bg-dark-800 p-8 rounded-xl border border-gray-800 shadow-lg">
+                        <h3 class="font-bold text-xl text-white mb-6 flex items-center gap-2"><i class="fa-solid fa-file-pen text-accent-500"></i> สร้างคำขอใช้รถ</h3>
+                        <form onsubmit="handleRequest(event)" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div><label class="block text-xs font-bold text-gray-400 mb-2">ประเภท</label><select id="req-type" class="w-full bg-dark-900 border border-gray-700 rounded-lg p-3 text-white"><option>ขอใช้งานทั่วไป</option><option>ยืมรถขนของ</option><option>ซ่อมบำรุง</option></select></div>
+                                <div><label class="block text-xs font-bold text-gray-400 mb-2">ชื่อผู้ขอ</label><input type="text" id="req-name" class="w-full bg-dark-900 border border-gray-700 rounded-lg p-3 text-white" required></div>
+                            </div>
+                            <div><label class="block text-xs font-bold text-gray-400 mb-2">เลือกรถ</label><select id="req-car" class="w-full bg-dark-900 border border-gray-700 rounded-lg p-3 text-white"></select></div>
+                            <button type="submit" class="bg-accent-500 hover:bg-accent-600 text-white px-6 py-3 rounded-lg font-bold w-full shadow-lg shadow-orange-500/20">บันทึกและขอใช้รถทันที</button>
+                        </form>
+                    </div>
+                    <div>
+                        <h4 class="text-gray-400 font-bold text-sm mb-4">ประวัติคำขอ</h4>
+                        <div id="recent-request-list" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-admin" class="hidden animate-fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-white text-2xl">ผู้ดูแลระบบ</h3>
+                    <button onclick="openAddAdminModal()" class="bg-dark-800 hover:bg-dark-700 text-white px-4 py-2 rounded-lg border border-gray-700 text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-plus"></i> เพิ่มผู้ดูแล</button>
+                </div>
+                <div id="admin-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6"></div>
+            </div>
+            
+            <div id="page-teachers" class="hidden animate-fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-white text-2xl">อาจารย์ประจำคณะ</h3>
+                </div>
+                <div id="teachers-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <div class="text-gray-500 text-sm animate-pulse">กำลังโหลดข้อมูลอาจารย์...</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div style="position:absolute; left:-9999px; top:-9999px;">
+        <canvas id="pdfChartCanvas" width="400" height="200"></canvas>
+    </div>
+
+    <div id="edit-modal" class="fixed inset-0 hidden items-center justify-center z-[70] glass-effect animate-fade-in">
+        <div class="bg-dark-800 w-full max-w-sm rounded-2xl border border-gray-700 shadow-2xl p-6 relative mx-4">
+            <button onclick="closeModal('edit-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold text-white mb-6">แก้ไข: <span id="edit-car-name" class="text-accent-500"></span></h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 mb-1">สถานะ</label>
+                    <select id="edit-status" onchange="toggleMaintenanceInput()" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white">
+                        <option value="Ready">ใช้งานได้ปกติ</option>
+                        <option value="Maintenance">กำลังซ่อม (แจ้งซ่อม)</option>
+                        <option value="Stolen">โดนขโมย/เสียหาย</option>
+                    </select>
+                </div>
+                
+                <div id="maintenance-upload-div" class="hidden bg-red-900/20 p-3 rounded border border-red-900/50">
+                    <label class="block text-xs font-bold text-red-400 mb-1"><i class="fa-solid fa-camera"></i> อัปโหลดรูปภาพความเสียหาย</label>
+                    <input type="file" id="maint-pic" accept="image/*" class="w-full text-xs text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-red-900 file:text-red-400 hover:file:bg-red-800">
+                </div>
+
+                <div class="bg-dark-900 p-3 rounded border border-gray-700">
+                    <div class="flex justify-between text-xs text-gray-500 mb-2"><span>น้ำกลั่น (30 วัน)</span> <span id="edit-water-days" class="text-white font-bold">0 วัน</span></div>
+                    <button onclick="refillWater()" class="w-full bg-blue-600/20 hover:bg-blue-600 text-blue-500 hover:text-white border border-blue-600/50 py-1.5 rounded transition text-xs font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-fill-drip"></i> เติมน้ำ (รีเซ็ต)</button>
+                </div>
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">แบตเตอรี่ (%)</label><input type="number" id="edit-battery" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" min="0" max="100"></div>
+            </div>
+            <button onclick="saveEdit()" class="w-full bg-accent-500 hover:bg-accent-600 text-white font-bold py-2.5 rounded-lg mt-6 shadow-lg">บันทึก</button>
+            <button onclick="deleteCar()" class="w-full bg-red-900/50 hover:bg-red-900 text-red-500 hover:text-white font-bold py-2 rounded-lg mt-2 text-xs border border-red-900">ลบรถคันนี้</button>
+        </div>
+    </div>
+
+    <div id="add-car-modal" class="fixed inset-0 hidden items-center justify-center z-[70] glass-effect animate-fade-in">
+        <div class="bg-dark-800 w-full max-w-sm rounded-2xl border border-gray-700 shadow-2xl p-6 relative mx-4">
+            <button onclick="closeModal('add-car-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold text-white mb-6">เพิ่มรถใหม่</h3>
+            <form onsubmit="handleAddCar(event)" class="space-y-4">
+                <input type="text" id="new-car-id" placeholder="รหัสรถ (เช่น FL-001)" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <input type="text" id="new-car-name" placeholder="ชื่อรุ่นรถ" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded">เพิ่มเข้าระบบ</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="checklist-modal" class="fixed inset-0 hidden items-center justify-center z-[60] glass-effect animate-fade-in">
+        <div class="bg-dark-800 w-full max-w-md rounded-2xl border border-gray-700 shadow-2xl p-6 relative mx-4">
+            <button onclick="closeModal('checklist-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-xl font-bold text-white mb-6" id="modal-title">...</h3>
+            <div class="mb-6"><label class="block text-xs font-bold text-gray-400 mb-2">ชื่อผู้บันทึก</label><input type="text" id="recorder-name" class="w-full bg-dark-900 border border-gray-600 rounded-lg p-3 text-white focus:border-accent-500 outline-none" placeholder="กรอกชื่อ-นามสกุล"></div>
+            <div class="space-y-4">
+                <div id="row-daily" class="bg-dark-900 border border-gray-700 rounded-xl p-4 flex items-center justify-between group hover:border-accent-500/50 transition opacity-50 pointer-events-none">
+                    <div><div class="font-bold text-white text-sm">งานรายวัน</div><div class="text-xs text-gray-500">เช็คระบบเบื้องต้น</div><div id="status-daily" class="text-[10px] text-green-500 mt-1 hidden">บันทึกแล้ว</div></div>
+                    <input type="checkbox" id="check-daily" class="custom-checkbox cb-daily" onchange="toggleTask('daily')">
+                </div>
+                <div id="row-weekly" class="bg-dark-900 border border-gray-700 rounded-xl p-4 flex items-center justify-between group hover:border-status-yellow/50 transition opacity-50 pointer-events-none">
+                    <div><div class="font-bold text-white text-sm">งานรายสัปดาห์</div><div class="text-xs text-gray-500">ชาร์จแบตเตอรี่ (ทุกวันจันทร์)</div><div id="status-weekly" class="text-[10px] text-green-500 mt-1 hidden">บันทึกแล้ว</div></div>
+                    <input type="checkbox" id="check-weekly" class="custom-checkbox cb-weekly" onchange="toggleTask('weekly')">
+                </div>
+                <div id="row-monthly" class="bg-dark-900 border border-gray-700 rounded-xl p-4 flex items-center justify-between group hover:border-status-green/50 transition opacity-50 pointer-events-none">
+                    <div><div class="font-bold text-white text-sm">งานรายเดือน</div><div class="text-xs text-gray-500">เติมน้ำกลั่น (วันที่ 1)</div><div id="status-monthly" class="text-[10px] text-green-500 mt-1 hidden">บันทึกแล้ว</div></div>
+                    <input type="checkbox" id="check-monthly" class="custom-checkbox cb-monthly" onchange="toggleTask('monthly')">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="fixed inset-0 hidden items-center justify-center z-[70] glass-effect animate-fade-in">
+        <div class="bg-dark-800 w-full max-w-sm rounded-2xl border border-gray-700 shadow-2xl p-6 relative mx-4">
+            <button onclick="closeModal('admin-modal')" class="absolute top-4 right-4 text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-lg font-bold text-white mb-6">เพิ่มผู้ดูแล</h3>
+            <form onsubmit="addAdmin(event)" class="space-y-4">
+                <div><label class="block text-xs font-bold text-gray-400 mb-1">รูปโปรไฟล์</label><input type="file" id="admin-pic" accept="image/*" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-gray-400 text-xs"></div>
+                <input type="text" id="admin-name" placeholder="ชื่อ" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <input type="text" id="admin-pos" placeholder="ตำแหน่ง" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <hr class="border-gray-700 my-2">
+                <input type="text" id="admin-user" placeholder="ตั้ง Username สำหรับ Login" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <input type="password" id="admin-pass" placeholder="ตั้ง Password" class="w-full bg-dark-900 border border-gray-600 rounded p-2 text-white" required>
+                <button type="submit" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-2 rounded">บันทึก</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
